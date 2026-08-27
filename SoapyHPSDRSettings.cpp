@@ -42,8 +42,13 @@ SoapyHPSDR::SoapyHPSDR(const SoapySDR::Kwargs &args)
 	rx_frequency = 7074000;
 	tx_databuffer.resize(PACKETSIZE);
 	
-	if (args.count("addr"))
-		_addr = args.at("addr");
+	if (args.count("port") != 0)
+		SoapySDR_logf(SOAPY_SDR_INFO, "Opening port %s...", args.at("port").c_str());
+	if (args.count("hostname") != 0)
+		SoapySDR_logf(SOAPY_SDR_INFO, "Opening hostname %s...", args.at("hostname").c_str());
+		
+	if (args.count("hostname"))
+		_addr = args.at("hostname");
 	if (args.count("port"))
 		std::stringstream(args.at("port")) >> _port;
 
