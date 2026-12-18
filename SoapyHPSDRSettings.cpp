@@ -424,23 +424,33 @@ void SoapyHPSDR::setGain(const int direction, const size_t channel, const std::s
 		{
 			if (value > 0.0)
 			{
-
+				pre_amp = 0x01;
 				command_data = 0x01 | attenuator; // C1
 				uint32_t net_param = htonl(command_data);
-				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::LNA on"); 
+				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::PREAMP on"); 
 				this->SoapyHPSDR::controlHPSDR(command, net_param);
 			}
 			else
 			{
+				pre_amp = 0x01;
 				command_data = 0x0000 | attenuator;
 				uint32_t net_param = htonl(command_data);
-				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::LNA off");				
+				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::PREAMP off");				
 				this->SoapyHPSDR::controlHPSDR(command, net_param);
 			}
 		}
+		else if (name == "ATT")
+		{
+			attenuator = ((uint32_t)floor(abs(value))) << 16;
+			printf("ATT %x\n", attenuator);
+			command_data = pre_amp | attenuator; // C1
+			uint32_t net_param = htonl(command_data);
+			SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::ATT"); 
+			this->SoapyHPSDR::controlHPSDR(command, net_param);
+		}
 		else
 		{
-			std::string str = "SoapyHPSDR::setGain name" + name + " not supported";
+			std::string str = "SoapyHPSDR::setGain name " + name + " not supported";
 			SoapySDR_log(SOAPY_SDR_ERROR, str.c_str());	
 		}
 	}	

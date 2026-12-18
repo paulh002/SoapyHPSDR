@@ -186,8 +186,8 @@ class SoapyHPSDR : public SoapySDR::Device
 	bool mox;
 	bool poweramp_operational;
 	uint32_t drive;
-	uint8_t pre_amp;
-	uint8_t attenuator;
+	uint32_t pre_amp;
+	uint32_t attenuator;
 	std::atomic<uint32_t> sequence;
 	DataBuffer<std::complex<float>> rx_databuffer;
 	std::vector<char> tx_databuffer;
