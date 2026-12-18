@@ -34,6 +34,8 @@ SoapyHPSDR::SoapyHPSDR(const SoapySDR::Kwargs &args)
 	SoapySDR_setLogLevel(SOAPY_SDR_INFO);
 	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::SoapyHPSDR  constructor called");
 	mox = false;
+	pre_amp = 0;
+	attenuator = 0;
 	no_channels = 1;
 	data_socket = -1;
 	sequence = 0;
@@ -152,7 +154,7 @@ void SoapyHPSDR::controlHPSDR(uint32_t command, uint32_t command_data) {
 	uint32_t net_param = htonl(command_data);
 	memcpy(&packet[12], &net_param, 4);
 	memcpy(&packet[524], &net_param, 4);
-	printf("C0 %x C1 %x C2 %x C3 %x\n", packet[12], packet[13], packet[14], packet[15]);
+	printf("C1 %x C2 %x C3 %x C4 %x\n", packet[12], packet[13], packet[14], packet[15]);
 
 	// 3. Send the 9-byte UDP packet
 	ssize_t sent = send(data_socket, packet, sizeof(packet), 0);
@@ -169,8 +171,7 @@ void SoapyHPSDR::controlHPSDR(uint32_t command, uint32_t command_data) {
 void SoapyHPSDR::SendDiscovery(void)
 {
 	// Discovery
-	char payload[60]{0}
-	;
+	char payload[60]{0};
 	payload[0] = 0xEF;
 	payload[1] = 0xFE;
 	payload[2] = 0x02;
@@ -193,8 +194,7 @@ void SoapyHPSDR::SendDiscovery(void)
 void SoapyHPSDR::startDataStream(void)
 { 
 	// start receiver
-	char payload[64]{0}
-	;
+	char payload[64]{0};
 	payload[0] = 0xEF;
 	payload[1] = 0xFE;
 	payload[2] = 0x04;
@@ -209,8 +209,7 @@ void SoapyHPSDR::startDataStream(void)
 void SoapyHPSDR::stopDataStream(void)
 {
 	// start receiver
-	char payload[64]{0}
-	;
+	char payload[64]{0};
 	payload[0] = 0xEF;
 	payload[1] = 0xFE;
 	payload[2] = 0x04;
@@ -241,8 +240,7 @@ SoapySDR::Kwargs SoapyHPSDR::getHardwareInfo(void) const
 	
 	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::getHardwareInfo called");
 
-	SoapySDR::Kwargs info {}
-	;
+	SoapySDR::Kwargs info {};
 
 	return info;
 }
@@ -253,7 +251,7 @@ size_t SoapyHPSDR::getNumChannels(const int direction) const
 	
 	//if (direction == SOAPY_SDR_RX) return(4);
 	
-	return (1); //1 RX and 1 TX channel; making this for standalone radioberry!
+	return (2); 
 }
 
 bool SoapyHPSDR::getFullDuplex(const int direction, const size_t channel) const
@@ -326,11 +324,57 @@ std::vector<std::string> SoapyHPSDR::listAntennas(const int direction, const siz
 	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::listAntennas called");
 	
 	std::vector<std::string> options;
-	if (direction == SOAPY_SDR_RX) options.push_back("ANTENNA RX");
-	if (direction == SOAPY_SDR_TX) options.push_back("ANTENNA TX");
+	if (direction == SOAPY_SDR_RX) {
+		options.push_back("ANTENNA 1"); 
+		options.push_back("ANTENNA 2"); 
+	}
+	if (direction == SOAPY_SDR_TX) {
+		options.push_back("ANTENNA 1"); 
+		options.push_back("ANTENNA 2"); 
+	}
 	return (options);
 }
 
+void setAntenna(const int direction, const size_t channel, const std::string &name)
+{
+	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setAntenna called");
+	if (channel == 0)
+	{
+		if (name == "ANTENNA 1")
+		{
+			SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setAntenna channel 0 antenna 1");
+			
+		}
+		else if (name == "ANTENNA 2")
+		{
+			SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setAntenna channel 0 antenna 2");			
+		}
+		else
+		{
+			SoapySDR_log(SOAPY_SDR_ERROR, "SoapyHPSDR::unsupported antenna");			
+		}
+	}
+	else if (channel == 1)
+	{
+		if (name == "ANTENNA 1")
+		{
+			SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setAntenna channel 1 antenna 1");
+			
+		}
+		else if (name == "ANTENNA 2")
+		{
+			SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setAntenna channel 1 antenna 2");			
+		}
+		else
+		{
+			SoapySDR_log(SOAPY_SDR_ERROR, "SoapyHPSDR::unsupported antenna");			
+		}		
+	}
+	else
+	{
+		SoapySDR_log(SOAPY_SDR_ERROR, "SoapyHPSDR::unsupported channel");
+	}
+}
 
 /*******************************************************************
  * Gain API
@@ -341,7 +385,11 @@ std::vector<std::string> SoapyHPSDR::listGains(const int direction, const size_t
 	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::listGains called");
 	
 	std::vector<std::string> options;
-	//options.push_back("PGA"); //in pihpsdr no additional gain settings.
+	if (direction == SOAPY_SDR_RX)
+	{
+		options.push_back("PREAMP"); 
+		options.push_back("ATT"); 
+	}
 	return (options);
 }
 
@@ -350,8 +398,52 @@ SoapySDR::Range SoapyHPSDR::getGainRange(const int direction, const size_t chann
 	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::getGainRange called");
 	
 	if (direction == SOAPY_SDR_RX)
-		return (SoapySDR::Range(-12, 48));
+		return (SoapySDR::Range(-45, 0, 3));
 	return (SoapySDR::Range(0, 15));
+}
+
+SoapySDR::Range SoapyHPSDR::getGainRange(const int direction, const size_t channel, const std::string &name) const
+{
+	if (name == "PREAMP")
+		return (SoapySDR::Range(0,PREAMP_MAX_DB, PREAMP_MAX_DB));
+	if (name == "ATT")
+		return (SoapySDR::Range(-45, 0, 3));
+	return (SoapySDR::Range(0, 0));
+}
+
+void SoapyHPSDR::setGain(const int direction, const size_t channel, const std::string &name, const double value)
+{
+	SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::setGain name called");
+	
+	if (direction == SOAPY_SDR_RX)	 
+	{
+		uint32_t command = 0x14;
+		uint32_t command_data = 0;
+		
+		if (name == "PREAMP")
+		{
+			if (value > 0.0)
+			{
+
+				command_data = 0x01 | attenuator; // C1
+				uint32_t net_param = htonl(command_data);
+				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::LNA on"); 
+				this->SoapyHPSDR::controlHPSDR(command, net_param);
+			}
+			else
+			{
+				command_data = 0x0000 | attenuator;
+				uint32_t net_param = htonl(command_data);
+				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::LNA off");				
+				this->SoapyHPSDR::controlHPSDR(command, net_param);
+			}
+		}
+		else
+		{
+			std::string str = "SoapyHPSDR::setGain name" + name + " not supported";
+			SoapySDR_log(SOAPY_SDR_ERROR, str.c_str());	
+		}
+	}	
 }
 
 void SoapyHPSDR::setGain(const int direction, const size_t channel, const double value) {
@@ -363,11 +455,7 @@ void SoapyHPSDR::setGain(const int direction, const size_t channel, const double
 	
 	if (direction == SOAPY_SDR_RX)	 
 	{
-		if (mox)
-			command = 0x15;
-		else
-			command = 0x14; //14
-		command_data = (0x40 | (((uint32_t)value + 12) & 0x3F));
+
 	}
 	
 	if (direction == SOAPY_SDR_TX) 

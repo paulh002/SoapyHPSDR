@@ -24,6 +24,7 @@
 #define TX_MAX 4800
 #define TX_MAX_BUFFER (TX_MAX * 8)
 #define PACKETSIZE 1032
+#define PREAMP_MAX_DB 18
 
 extern const int packetsize;
 
@@ -144,8 +145,10 @@ class SoapyHPSDR : public SoapySDR::Device
 	std::vector<std::string> listGains(const int direction, const size_t channel) const;
 
 	void setGain(const int direction, const size_t channel, const double value);
+	void setGain(const int direction, const size_t channel, const std::string &name, const double value);
 
 	SoapySDR::Range getGainRange(const int direction, const size_t channel) const;
+	SoapySDR::Range getGainRange(const int direction, const size_t channel, const std::string &name) const;
 
 	void controlHPSDR(uint32_t command, uint32_t command_data);
 
@@ -183,6 +186,8 @@ class SoapyHPSDR : public SoapySDR::Device
 	bool mox;
 	bool poweramp_operational;
 	uint32_t drive;
+	uint8_t pre_amp;
+	uint8_t attenuator;
 	std::atomic<uint32_t> sequence;
 	DataBuffer<std::complex<float>> rx_databuffer;
 	std::vector<char> tx_databuffer;
