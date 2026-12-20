@@ -137,7 +137,8 @@ class SoapyHPSDR : public SoapySDR::Device
 	 ******************************************************************/
 
 	std::vector<std::string> listAntennas(const int direction, const size_t channel) const;
-
+	void setAntenna(const int direction, const size_t channel, const std::string &name);
+	
 	/*******************************************************************
 	 * Gain API
 	 ******************************************************************/
@@ -188,6 +189,8 @@ class SoapyHPSDR : public SoapySDR::Device
 	uint32_t drive;
 	uint32_t pre_amp;
 	uint32_t attenuator;
+	uint32_t antenna;
+	uint32_t split;
 	std::atomic<uint32_t> sequence;
 	DataBuffer<std::complex<float>> rx_databuffer;
 	std::vector<char> tx_databuffer;
