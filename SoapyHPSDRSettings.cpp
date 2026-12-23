@@ -449,7 +449,7 @@ void SoapyHPSDR::setGain(const int direction, const size_t channel, const std::s
 			}
 			else
 			{
-				pre_amp = 0x01;
+				pre_amp = 0x00;
 				command_data = 0x0000 | attenuator | antenna | split;
 				uint32_t net_param = htonl(command_data);
 				SoapySDR_log(SOAPY_SDR_INFO, "SoapyHPSDR::PREAMP off");				
